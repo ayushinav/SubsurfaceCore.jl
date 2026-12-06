@@ -1,6 +1,6 @@
 """
-    get_model_list(chains::chain, mDist::mdist; 
-        trans_utils = (m = pow_tf, h = no_tf,)) where {mdist <: AbstractModelDistribution, chain <: Chains}
+    get_model_list(chains::chain, mDist::mdist;
+        trans_utils = (m = no_tf, h = no_tf)) where {mdist <: AbstractModelDistribution, chain <: Chains}
 
 returns a list of models from the `Chains` variable obtained from [`stochastic_inverse`](@ref)
 
@@ -8,6 +8,12 @@ returns a list of models from the `Chains` variable obtained from [`stochastic_i
 
   - `chains` : `Chains` object obtained from the `Turing` model
   - `mDist` : *a priori* distribution defined before performing stochastic inversion
+
+## Keyword Arguments
+
+  - `trans_utils` : `NamedTuple` of [`transform_utils`](@ref) used to move the sampled fields from the
+    computational to the model domain, usually the same `model_trans_utils` passed to
+    [`stochastic_inverse`](@ref). Fields that were not sampled are returned as they are, defaults to no transformation.
 """
 function get_model_list(chains::chain,
         mDist::mdist;
@@ -31,20 +37,21 @@ function get_model_list(chains::chain,
     for i in axes(pred, 1)
         m = []
         prev_length = 1
-        for (j, k) in enumerate(fieldnames(model_type))
+        for (j, k) in enumerate(propertynames(mDist))
             if typeof(getproperty(mDist, k)) <: Distribution
                 next_length = prev_length + length_vec[j]
                 push!(m, pred[i, prev_length:(next_length - 1)])
                 prev_length = 0 + next_length
             else
-                push!(m, getproperty(mDist, k))
+                push!(m, copy(getproperty(mDist, k)))
             end
         end
 
-        model_sample = model_type(m...)
+        model_sample = from_nt(model_type, NamedTuple{propertynames(mDist)}(Tuple(m)))
 
+        # only the sampled fields are transformed
         for k in fieldnames(model_type)
-            if k in keys(trans_utils)
+            if k in keys(trans_utils) && isa(getproperty(mDist, k), Distribution)
                 getfield(model_sample,
                     k) .= broadcast(getproperty(trans_utils[k], :tf), getfield(model_sample, k))
             end
