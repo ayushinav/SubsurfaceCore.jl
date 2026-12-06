@@ -8,7 +8,9 @@ end
 
 # interface depths followed by 10 points spanning the half space below the deepest interface
 function half_space_z_points(z_points, half_space_thickness)
-    return [0, z_points..., (z_points[end] .+ range(0, half_space_thickness; length=11)[2:end])...]
+    return [
+        0, z_points..., (z_points[end] .+
+                         range(0, half_space_thickness; length=11)[2:end])...]
 end
 
 function get_kde_image!(ax,

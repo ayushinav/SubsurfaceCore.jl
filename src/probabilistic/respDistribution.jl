@@ -6,7 +6,7 @@ returns a multivariate normal distribution centered around `resp`. If the second
 it contains the standard deviations of the data. If it is a matrix, it is the covariance matrix.
 """
 function normal_dist(resp::AbstractVector, err_resp::AbstractVector)
-    MultivariateNormal(resp, Diagonal(err_resp.^2))
+    MultivariateNormal(resp, Diagonal(err_resp .^ 2))
 end
 
 function normal_dist(resp::AbstractVector, cov_resp::AbstractMatrix)

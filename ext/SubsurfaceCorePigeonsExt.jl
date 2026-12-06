@@ -17,8 +17,7 @@ function stochastic_inverse(
     n_rounds = Int(round(log2(n_samples)))
     pt = pigeons(; target=TuringLogPotential(mcmc_model), n_chains=n_chains, # Λ ~ 6
         n_rounds=n_rounds,   # low to speed up CI
-        explorer = sampler,
-        record=[traces; round_trip; record_default()], kwargs...)
+        explorer=sampler, record=[traces; round_trip; record_default()], kwargs...)
     @info "$(counter_var.c) forward calls ran"
     return Chains(pt)
 end
