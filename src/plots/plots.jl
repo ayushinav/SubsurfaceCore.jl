@@ -68,7 +68,7 @@ function plot_response(args...; kwargs...)
 end
 
 """
-    plot_model!(ax, model::m_type; half_space_thickness=1.25 * sum(model.h),
+    plot_model!(ax, model::m_type; half_space_thickness=0.25 * sum(model.h),
         kwargs...)
 
 plots on `ax` the geophysical model parameterized by `model`
@@ -80,8 +80,8 @@ plots on `ax` the geophysical model parameterized by `model`
 
 ## Keyword Arguments
 
-  - `half_space_thickness` : thickness of last layer (extent to which the last layer
-    aka the half space should go), defaults to 1.25 × total model thickness
+  - `half_space_thickness` : thickness of the last layer (aka the half space) to plot below the
+    deepest interface, defaults to 0.25 × depth of the deepest interface
 
   - `kwargs` : keyword arguments to be splatted into the `Makie` plotting routine
 
@@ -94,7 +94,7 @@ function plot_model!(args...; kwargs...)
 end
 
 """
-    plot_model(model::m_type; half_space_thickness=1.25 * sum(model.h),
+    plot_model(model::m_type; half_space_thickness=0.25 * sum(model.h),
         kwargs...)
 
 returns a `figure` and an `axis` with the plot of geophysical model parameterized by `model`
@@ -106,8 +106,8 @@ returns a `figure` and an `axis` with the plot of geophysical model parameterize
 
 ## Keyword Arguments
 
-  - `half_space_thickness` : thickness of last layer (extent to which the last layer
-    aka the half space should go), defaults to 1.25 × total model thickness
+  - `half_space_thickness` : thickness of the last layer (aka the half space) to plot below the
+    deepest interface, defaults to 0.25 × depth of the deepest interface
 
   - `kwargs` : keyword arguments to be splatted into the `Makie` plotting routine
 

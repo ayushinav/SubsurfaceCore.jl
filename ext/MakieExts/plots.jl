@@ -63,7 +63,7 @@ end
 ## model plots
 function plot_model!(ax,
         model::m_type;
-        half_space_thickness=1.25 * sum(model.h),
+        half_space_thickness=0.25 * sum(model.h),
         kwargs...) where {m_type <: AbstractGeophyModel{<:AbstractVector, <:AbstractVector}}
     # ax = f.content[1]
     m = model.m
@@ -73,7 +73,7 @@ function plot_model!(ax,
 
     m_vec = [m[1], m...]
     h_v = cumsum(h)
-    h_vec = [1.0f-2, h_v..., half_space_thickness]
+    h_vec = [1.0f-2, h_v..., sum(h) + half_space_thickness]
 
     stairs!(ax, m_vec, h_vec; step=:post, kwargs...)
     ax.xscale = first(get_scales(m_type))
@@ -84,7 +84,7 @@ function plot_model!(ax,
 end
 
 function plot_model(model::m_type;
-        half_space_thickness=1.25 * sum(model.h),
+        half_space_thickness=0.25 * sum(model.h),
         kwargs...) where {m_type <: AbstractGeophyModel{<:AbstractVector, <:AbstractVector}}
     fig = Figure()
     ax = Axis(fig[1, 1])
