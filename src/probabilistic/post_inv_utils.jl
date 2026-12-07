@@ -67,8 +67,19 @@ end
     get_ρ_at_z(pred, zs)
 
 returns the values of the model splatted as a vector in `pred` at points defined by `zs`
+
+!!! warning
+
+    `get_ρ_at_z` is deprecated and will be removed in a future release.
 """
 function get_ρ_at_z(pred, zs)
+    Base.depwarn(
+        "`get_ρ_at_z` is deprecated and will be removed in a future release.", :get_ρ_at_z)
+    return _get_ρ_at_z(pred, zs)
+end
+
+# used internally by the plotting routines
+function _get_ρ_at_z(pred, zs)
     n = 1 + length(pred) ÷ 2
     h = cumsum(pred[(n + 1):end])
     res = zeros(length(zs))

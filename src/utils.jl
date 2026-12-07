@@ -1,5 +1,4 @@
 # utils to help bump for Abstract types
-# COV_EXCL_START
 import Base: copy, zero
 function copy(x::T) where {T <: Union{AbstractModel, AbstractResponse}}
     T([copy(getfield(x, k)) for k in fieldnames(T)]...)
@@ -8,8 +7,6 @@ end
 function zero(x::T) where {T <: Union{AbstractModel, AbstractResponse}}
     T([zero(getfield(x, k)) for k in fieldnames(T)]...)
 end
-
-# COV_EXCL_STOP
 
 # NamedTuple manipulation
 
