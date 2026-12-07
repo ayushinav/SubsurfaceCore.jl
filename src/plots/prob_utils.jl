@@ -1,10 +1,10 @@
 # COV_EXCL_START
 """
-    gaussian_kernel(u, σ² = 2)
+    gaussian_kernel(u, σ² = 1)
 
-return gaussian kernel centered at 0, at points given by `u` with std deviation of `σ`
+return gaussian kernel centered at 0, at points given by `u` with variance `σ²`
 """
-gaussian_kernel(u, σ²=2) = inv(sqrt(2π)) * exp(-u^2 / σ²)
+gaussian_kernel(u, σ²=1) = inv(sqrt(2π * σ²)) * exp(-u^2 / (2σ²))
 
 """
     get_kde(data, xgrid; Κ= gaussian_kernel)
@@ -23,10 +23,12 @@ returns distribution of `data` using kernel density estimation
 function get_kde(data, xgrid; Κ=gaussian_kernel)
     σ = std(data)
     n = length(data)
-    h = 1.06 * σ * n^(-1/5)
+    # Silverman's rule; if all samples are equal, fall back to the grid spacing to avoid dividing by 0
+    h = iszero(σ) ? (length(xgrid) > 1 ? abs(xgrid[2] - xgrid[1]) : one(σ)) :
+        1.06 * σ * n^(-1 / 5)
     px = zeros(size(xgrid))
     for (i, x) in enumerate(xgrid)
-        s = 0
+        s = zero(eltype(px))
         for idata in data
             s = s + Κ((x - idata) / h)
         end
@@ -42,7 +44,7 @@ end
         hm_kwargs=(;),
         cb_kwargs=(;),
         K=gaussian_kernel,
-        half_space_depth=nothing,
+        half_space_thickness=nothing,
         kde_transformation_fn = identity,
         return_kde_mat=false,
         trans_utils=(m=no_tf, h=no_tf),
@@ -59,12 +61,14 @@ plots on `fig`, a heatmap of probability distributions sampled by a `chain` usin
 ## Keyword Arguments
 
   - `K` : kernel used to perform kernel density estimation
-  - `half_space_depth` : extent of half space, i.e., the last layer, informs how far to extend the half space, defaults to `1.25 × last `
+  - `half_space_thickness` : thickness of the half space, i.e., the last layer, to plot below the deepest interface,
+    defaults to 0.25 × depth of the deepest interface
   - `kde_transformation_fn` : a function that transforms the image domain, eg., use `log10` to plot log pdf; defaults to `identity` which implies no bounds_transformation
   - `return_kde_mat` : whether to return the matrix containing the values of heatmap along with corresponding x,y axes; defaults to `false`
   - `trans_utils` : `NamedTuple` containing functions to transform the samples; defaults to no `no_tf` for all parameters
   - `grid` : `NamedTuple` containing grid to evaluate the kernel density on. `m` refers to the points to evaluate kde of model parameters,
-    `z` refers to the depth points at which the model samples are inferred, not used if `h` is not sampled.
+    `z` refers to the depths of the interfaces at which the model samples are evaluated, not used if `h` is not sampled;
+    defaults to the interface depths of the prior mean thicknesses, transformed by `trans_utils.h`.
   - `kwargs` : keyword arguments to be splatted for customizing heatmap
 
 !!! note
@@ -82,7 +86,7 @@ end
         hm_kwargs=(;),
         cb_kwargs=(;),
         K=gaussian_kernel,
-        half_space_depth=nothing,
+        half_space_thickness=nothing,
         kde_transformation_fn = identity,
         return_kde_mat=false,
         trans_utils=(m=no_tf, h=no_tf),
@@ -101,12 +105,14 @@ returns `fig`, a heatmap of probability distributions sampled by a `chain` using
   - `hm_kwargs` : `NamedTuple` containing keyword arguments for customizing heatmap
   - `cb_kwargs` : `NamedTuple` containing keyword arguments for customizing colorbar
   - `K` : kernel used to perform kernel density estimation
-  - `half_space_depth` : extent of half space, i.e., the last layer, informs how far to extend the half space, defaults to `1.25 × last `
+  - `half_space_thickness` : thickness of the half space, i.e., the last layer, to plot below the deepest interface,
+    defaults to 0.25 × depth of the deepest interface
   - `kde_transformation_fn` : a function that transforms the image domain, eg., use `log10` to plot log pdf; defaults to `identity` which implies no bounds_transformation
   - `return_kde_mat` : whether to return the matrix containing the values of heatmap along with corresponding x,y axes; defaults to `false`
   - `trans_utils` : `NamedTuple` containing functions to transform the samples; defaults to no `no_tf` for all parameters
   - `grid` : `NamedTuple` containing grid to evaluate the kernel density on. `m` refers to the points to evaluate kde of model parameters,
-    `z` refers to the depth points at which the model samples are inferred, not used if `h` is not sampled.
+    `z` refers to the depths of the interfaces at which the model samples are evaluated, not used if `h` is not sampled;
+    defaults to the interface depths of the prior mean thicknesses, transformed by `trans_utils.h`.
 
 !!! note
 
@@ -122,7 +128,7 @@ end
         chain,
         mDist;
         confidence_interval=0.95,
-        half_space_depth=nothing,
+        half_space_thickness=nothing,
         plot_kwargs=nothing,
         trans_utils=(m=no_tf, h=no_tf))
 
@@ -137,11 +143,13 @@ plots on `ax`, a bounds plot (using mean and std deviation) of probability distr
 ## Keyword Arguments
 
   - `confidence_interval` : a `confidence_interval` of `0.9` implies 90% of values are within the bounds
-  - `half_space_depth` : extent of half space, i.e., the last layer, informs how far to extend the half space, defaults to `1.25 × last `
+  - `half_space_thickness` : thickness of the half space, i.e., the last layer, to plot below the deepest interface,
+    defaults to 0.25 × depth of the deepest interface
   - `plot_kwargs` : `NamedTuple` containing keyword arguments for plots
   - `return_kde_mat` : whether to return the matrix containing the values of heatmap along with corresponding x,y axes; defaults to `false`
   - `trans_utils` : `NamedTuple` containing functions to transform the samples; defaults to no `no_tf` for all parameters
-  - `z_points` : depth points at which bounds are plotted, not used if `h` is not sampled; defaults to depths corresponding to `mean(h)`
+  - `z_points` : depth points at which bounds are plotted, not used if `h` is not sampled; defaults to the interface depths
+    of the prior mean thicknesses, transformed by `trans_utils.h`
 
 !!! note
 
@@ -156,7 +164,7 @@ end
     get_mean_std_image(chain,
         mDist;
         confidence_interval=0.95,
-        half_space_depth=nothing,
+        half_space_thickness=nothing,
         plot_kwargs=nothing,
         trans_utils=(m=no_tf, h=no_tf))
 
@@ -171,11 +179,13 @@ return `fig`, a figure with a bounds plot (using mean and std deviation) of prob
 ## Keyword Arguments
 
   - `confidence_interval` : a `confidence_interval` of `0.9` implies 90% of values are within the bounds
-  - `half_space_depth` : extent of half space, i.e., the last layer, informs how far to extend the half space, defaults to `1.25 × last `
+  - `half_space_thickness` : thickness of the half space, i.e., the last layer, to plot below the deepest interface,
+    defaults to 0.25 × depth of the deepest interface
   - `plot_kwargs` : `NamedTuple` containing keyword arguments for plots
   - `return_kde_mat` : whether to return the matrix containing the values of heatmap along with corresponding x,y axes; defaults to `false`
   - `trans_utils` : `NamedTuple` containing functions to transform the samples; defaults to no `no_tf` for all parameters
-  - `z_points` : depth points at which bounds are plotted, not used if `h` is not sampled; defaults to depths corresponding to `mean(h)`
+  - `z_points` : depth points at which bounds are plotted, not used if `h` is not sampled; defaults to the interface depths
+    of the prior mean thicknesses, transformed by `trans_utils.h`
 
 !!! note
 

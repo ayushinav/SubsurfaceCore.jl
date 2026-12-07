@@ -106,7 +106,7 @@ function to perform stochastic sampling
 
 ### Optional Keyword Arguments
 
-  - `n_chains` : Number of chains to use
+  - `n_chains` : Number of chains to use, defaults to 1. For `Pigeons` samplers, this is the number of parallel tempering chains. For `Turing` samplers, multiple chains through the package not supported yet.
   - `model_trans_utils`: A named tuple containing `transform_utils` for the fields of model that need to be scaled/modified,
     defaults to no scaling.
   - response_trans_utils`: A named tuple containing to scale/ modify the response, defaults to no scaling.

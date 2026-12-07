@@ -70,6 +70,6 @@ makes a `Turing.jl` model to perform MCMC sampling
     r_sample = forward_helper(m_type, total_nt, vars, response_trans_utils, params)
 
     for k in response_fields
-        r_obs[k] ~ getfield(rDist, k)(getfield(r_sample, k), getfield(err_resp, k) .^ 2)
+        r_obs[k] ~ getfield(rDist, k)(getfield(r_sample, k), getfield(err_resp, k))
     end
 end

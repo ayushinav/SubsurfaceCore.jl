@@ -1,10 +1,23 @@
 # COV_EXCL_START
 
+# depths of the interfaces for the prior mean thicknesses, in the model domain
+function default_z_points(mDist, trans_utils)
+    trans_utils_ = (; h=no_tf, trans_utils...)
+    return cumsum(trans_utils_.h.tf.(mean(mDist.h)))
+end
+
+# interface depths followed by 10 points spanning the half space below the deepest interface
+function half_space_z_points(z_points, half_space_thickness)
+    return [
+        0, z_points..., (z_points[end] .+
+                         range(0, half_space_thickness; length=11)[2:end])...]
+end
+
 function get_kde_image!(ax,
         chain::C,
         mDist::mdist;
         K=gaussian_kernel,
-        half_space_depth=nothing,
+        half_space_thickness=nothing,
         kde_transformation_fn=identity,
         return_kde_mat=false,
         trans_utils=(m=no_tf, h=no_tf),
@@ -20,18 +33,17 @@ function get_kde_image!(ax,
     h_length = length(mDist.h)
     kde_img = zeros(length(grid.m), h_length + 1)  # nₘ x nₕ
 
-    for i in 1:h_length
+    for i in 1:(h_length + 1)
         kde_img[:, i] .= get_kde(pred[:, i], grid.m; Κ=K)
         norm_factor = sum(kde_img[:, i])
         kde_img[:, i] .= kde_img[:, i] ./ norm_factor
     end
 
-    kde_img[:, end] .= copy(kde_img[:, end - 1])
+    isnothing(half_space_thickness) && (half_space_thickness = 0.25 * sum(mDist.h))
+    zs = [0, cumsum(mDist.h)..., sum(mDist.h) + half_space_thickness]
 
-    isnothing(half_space_depth) && (half_space_depth = sum(mDist.h) * 1.25)
-    zs = [0, cumsum(mDist.h)..., half_space_depth]
-
-    ms = broadcast(trans_utils.m.tf, grid.m)
+    trans_utils_ = (; m=no_tf, h=no_tf, trans_utils...)
+    ms = broadcast(trans_utils_.m.tf, grid.m)
     hm = heatmap!(ax, ms, zs, kde_transformation_fn.(kde_img); kwargs...)
     ax.yreversed = true
 
@@ -46,11 +58,11 @@ function get_kde_image!(ax,
         chain::C,
         mDist::mdist;
         K=gaussian_kernel,
-        half_space_depth=nothing,
+        half_space_thickness=nothing,
         kde_transformation_fn=identity,
         return_kde_mat=false,
         trans_utils=(;),
-        grid=(m=collect(-1:0.1:5), z=cumsum(mean(mDist.h))),
+        grid=(m=collect(-1:0.1:5), z=default_z_points(mDist, trans_utils)),
         kwargs...) where {C <: Chains,
         mdist <: AbstractGeophyModelDistribution{<:Distribution, <:Distribution}}
     preds = []
@@ -59,16 +71,16 @@ function get_kde_image!(ax,
     end
     pred = hcat(preds...)
 
-    m_length = length(rand(mDist.m))
-    h_length = length(rand(mDist.h))
+    m_length = length(mDist.m)
+    h_length = length(mDist.h)
 
     trans_utils_ = (; m=no_tf, h=no_tf, trans_utils...)
 
     broadcast!(trans_utils_.h.tf, view(pred, :, (m_length + 1):(m_length + h_length)),
         view(pred, :, (m_length + 1):(m_length + h_length)))
 
-    isnothing(half_space_depth) && (half_space_depth = grid.z[end] * 1.25)
-    zs = [0, grid.z..., grid.z[end] .+ range(0.0, half_space_depth; length=10)...]
+    isnothing(half_space_thickness) && (half_space_thickness = 0.25 * grid.z[end])
+    zs = half_space_z_points(grid.z, half_space_thickness)
 
     m2 = zeros(eltype(pred), size(pred, 1), length(zs))
     for i in axes(pred, 1)
@@ -115,7 +127,7 @@ function get_mean_std_image!(ax,
         chain::C,
         mDist::mdist;
         confidence_interval=0.95,
-        half_space_depth=nothing,
+        half_space_thickness=nothing,
         mean_kwargs=(;),
         std_plus_kwargs=(;),
         std_minus_kwargs=(;),
@@ -142,20 +154,21 @@ function get_mean_std_image!(ax,
     # @show μ₋_m
     # @show μ₊_m
 
-    isnothing(half_space_depth) && (half_space_depth = sum(mDist.h) * 1.25)
+    isnothing(half_space_thickness) && (half_space_thickness = 0.25 * sum(mDist.h))
 
     mean_kwargs = (; label="mean", color=:blue, mean_kwargs...)
 
-    std_plus_kwargs = (label="$(100* round(confidence_interval))% bounds",
+    std_plus_kwargs = (label="$(round(100 * confidence_interval))% bounds",
         color=:green, std_plus_kwargs...)
     std_minus_kwargs = (color=:green, std_minus_kwargs...)
 
-    m_mean = from_nt(m_type, (; m=trans_utils.m.tf.(μ_m), const_nt...))
-    m_ub = from_nt(m_type, (; m=trans_utils.m.tf.(μ₊_m), const_nt...))
-    m_lb = from_nt(m_type, (; m=trans_utils.m.tf.(μ₋_m), const_nt...))
-    plot_model!(ax, m_mean; mean_kwargs...)
-    plot_model!(ax, m_ub; std_plus_kwargs...)
-    plot_model!(ax, m_lb; std_minus_kwargs...)
+    trans_utils_ = (; m=no_tf, h=no_tf, trans_utils...)
+    m_mean = from_nt(m_type, (; m=trans_utils_.m.tf.(μ_m), const_nt...))
+    m_ub = from_nt(m_type, (; m=trans_utils_.m.tf.(μ₊_m), const_nt...))
+    m_lb = from_nt(m_type, (; m=trans_utils_.m.tf.(μ₋_m), const_nt...))
+    plot_model!(ax, m_mean; half_space_thickness, mean_kwargs...)
+    plot_model!(ax, m_ub; half_space_thickness, std_plus_kwargs...)
+    plot_model!(ax, m_lb; half_space_thickness, std_minus_kwargs...)
 
     nothing
 end
@@ -164,12 +177,12 @@ function get_mean_std_image!(ax,
         chain::C,
         mDist::mdist;
         confidence_interval=0.95,
-        half_space_depth=nothing,
+        half_space_thickness=nothing,
         mean_kwargs=(;),
         std_plus_kwargs=(;),
         std_minus_kwargs=(;),
         trans_utils=(;),
-        z_points=cumsum(mean(mDist.h))) where {C <: Chains,
+        z_points=default_z_points(mDist, trans_utils)) where {C <: Chains,
         mdist <: AbstractGeophyModelDistribution{<:Distribution, <:Distribution}}
     preds = []
     for k in chain.name_map.parameters
@@ -177,16 +190,16 @@ function get_mean_std_image!(ax,
     end
     pred = hcat(preds...)
 
-    m_length = length(rand(mDist.m))
-    h_length = length(rand(mDist.h))
+    m_length = length(mDist.m)
+    h_length = length(mDist.h)
 
     trans_utils_ = (; m=no_tf, h=no_tf, trans_utils...)
 
     broadcast!(trans_utils_.h.tf, view(pred, :, (m_length + 1):(m_length + h_length)),
         view(pred, :, (m_length + 1):(m_length + h_length)))
 
-    isnothing(half_space_depth) && (half_space_depth = z_points[end] * 1.25)
-    zs = [0, z_points..., z_points[end] .+ range(0.0, half_space_depth; length=10)...]
+    isnothing(half_space_thickness) && (half_space_thickness = 0.25 * z_points[end])
+    zs = half_space_z_points(z_points, half_space_thickness)
 
     m2 = zeros(eltype(pred), size(pred, 1), length(zs))
     for i in axes(pred, 1)
@@ -198,11 +211,9 @@ function get_mean_std_image!(ax,
     μ₊_m = [quantile(m2[:, i], 1 - (1 - confidence_interval) / 2) for i in axes(m2, 2)]
     μ₋_m = [quantile(m2[:, i], (1 - confidence_interval) / 2) for i in axes(m2, 2)]
 
-    isnothing(half_space_depth) && (half_space_depth = sum(mDist.h) * 1.25)
-
     mean_kwargs = (; label="mean", color=:blue, mean_kwargs...)
 
-    std_plus_kwargs = (label="$(100 * round(confidence_interval))% bounds",
+    std_plus_kwargs = (label="$(round(100 * confidence_interval))% bounds",
         color=:green, std_plus_kwargs...)
     std_minus_kwargs = (color=:green, std_minus_kwargs...)
 
