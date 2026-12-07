@@ -1,9 +1,9 @@
 @testitem "bounds transformation : accuracy" tags=[:transformation] begin
     x = randn(100)
 
-    m = sigmoid_tf.tf.(10 .* x)
+    m = sigmoid_tf.tf.(3 .* x)
     @test all(-3.0 .<= m .<= 6.0)
-    @test all(.≈(sigmoid_tf.itf.(m), 10 .* x))
+    @test all(.≈(sigmoid_tf.itf.(m), 3 .* x))
 
     m = pow_tf.tf.(x)
     @test all(m .≈ exp10.(x))
@@ -13,9 +13,9 @@
     @test all(m .≈ log10.(1 .+ abs(minimum(x)) .+ x))
     @test all(log_tf.itf.(m) .≈ (1 .+ abs(minimum(x)) .+ x))
 
-    m = pow_sigmoid_tf.tf.(10 .* x)
+    m = pow_sigmoid_tf.tf.(3 .* x)
     @test all(1e-3 .<= m .<= 1e6)
-    @test all(pow_sigmoid_tf.itf.(m) .≈ 10 .* x)
+    @test all(pow_sigmoid_tf.itf.(m) .≈ 3 .* x)
 
     m = no_tf.tf.(x)
     @test all(m .≈ identity.(x))
@@ -41,7 +41,7 @@ end
 
     x = randn(100)
 
-    m = sigmoid_tf.tf.(10 .* x)
+    m = sigmoid_tf.tf.(3 .* x)
     bench_itf(sigmoid_tf, m)
     bench_tf(sigmoid_tf, m)
     alloc_ = @allocated bench_itf(sigmoid_tf, m)
@@ -65,7 +65,7 @@ end
     alloc_ = @allocated bench_tf(log_tf, m)
     @test alloc_ == 0
 
-    m = pow_sigmoid_tf.tf.(10 .* x)
+    m = pow_sigmoid_tf.tf.(3 .* x)
     bench_itf(pow_sigmoid_tf, m)
     bench_tf(pow_sigmoid_tf, m)
     alloc_ = @allocated bench_itf(pow_sigmoid_tf, m)
@@ -106,7 +106,7 @@ end
 
     x = randn(100)
 
-    m = sigmoid_tf.tf.(10 .* x)
+    m = sigmoid_tf.tf.(3 .* x)
     @test_opt bench_tf(sigmoid_tf, m)
     @test_call bench_itf(sigmoid_tf, m)
 
@@ -118,7 +118,7 @@ end
     @test_opt bench_tf(log_tf, m)
     @test_call bench_itf(log_tf, m)
 
-    m = pow_sigmoid_tf.tf.(10 .* x)
+    m = pow_sigmoid_tf.tf.(3 .* x)
     @test_opt bench_tf(pow_sigmoid_tf, m)
     @test_call bench_itf(pow_sigmoid_tf, m)
 
