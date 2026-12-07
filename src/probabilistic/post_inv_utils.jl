@@ -73,8 +73,7 @@ returns the values of the model splatted as a vector in `pred` at points defined
     `get_ρ_at_z` is deprecated and will be removed in a future release.
 """
 function get_ρ_at_z(pred, zs)
-    Base.depwarn(
-        "`get_ρ_at_z` is deprecated and will be removed in a future release.", :get_ρ_at_z)
+    Base.depwarn("`get_ρ_at_z` is deprecated and will be removed in a future release.", :get_ρ_at_z)
     return _get_ρ_at_z(pred, zs)
 end
 

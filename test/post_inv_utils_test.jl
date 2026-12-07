@@ -14,7 +14,7 @@
     @test all(m -> m isa testModel, m_list)
     # sampled fields are moved to the model domain
     @test m_list[2].x1 ≈ exp10.([2.0, -1.0])
-    
+
     # fixed fields are neither transformed nor shared with the prior or between samples
     @test all(m -> m.x2 == [4.0], m_list)
     @test modelD.x2 == [4.0]

@@ -10,7 +10,7 @@
     @test length(d) == length(resp)
     @test mean(d) ≈ resp
     @test sqrt.(var(d)) ≈ err
-    @test cov(d) ≈ Diagonal(err.^2)
+    @test cov(d) ≈ Diagonal(err .^ 2)
 
     # a matrix is the covariance itself
     Σ = [1.0 0.5; 0.5 2.0]
