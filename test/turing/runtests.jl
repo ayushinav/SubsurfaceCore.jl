@@ -47,3 +47,12 @@ for adtype_ in ADTYPES
         @test typeof(first(m_list)) <: testModel
     end
 end
+
+# wip : multiple chains with Turing
+@testset "MCMC : multiple chains with the Turing API" begin
+    mcmc_model, _ = get_stochastic_inverse_model(resp, err_resp, nothing, mcache)
+    chains = sample(mcmc_model, NUTS(), MCMCSerial(), 500, 2; progress=false)
+
+    @test size(chains.value.data, 3) == 2
+    @test length(get_model_list(chains, modelD)) == 2 * 500
+end

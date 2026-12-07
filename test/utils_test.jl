@@ -44,3 +44,20 @@ end
     @test_throws "not supported yet. Check out documentation on external samplers or open a new issue with SubsurfaceCore.jl." stochastic_inverse(
         resp, err_resp, nothing, mcache, transform_utils)
 end
+
+@testitem "copy and zero" tags=[:utils] begin
+    using Test, Distributions
+
+    include("test_model.jl")
+
+    r = testResponse([1.0, 2.0], [3.0])
+
+    z = zero(r)
+    @test z isa testResponse
+    @test z.y1 == [0.0, 0.0]
+    @test z.y2 == [0.0]
+
+    c = copy(r)
+    @test c.y1 == r.y1
+    @test c.y1 !== r.y1
+end
